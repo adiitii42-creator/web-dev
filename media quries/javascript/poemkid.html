@@ -1,0 +1,362 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Little Star Singing World</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: "Comic Sans MS", cursive;
+    text-align: center;
+    min-height: 100vh;
+    padding: 20px;
+    background: linear-gradient(#a1c4fd, #fbc2eb);
+}
+
+h1 {
+    color: #ff4d94;
+    font-size: 36px;
+    margin: 15px;
+}
+
+.container {
+    max-width: 750px;
+    margin: 20px auto;
+    padding: 25px;
+    background: white;
+    border-radius: 25px;
+    box-shadow: 0 8px 25px #0002;
+}
+
+.cartoon {
+    font-size: 85px;
+    animation: dance 1.2s infinite alternate;
+}
+
+@keyframes dance {
+    from { transform: rotate(-8deg) translateY(0); }
+    to { transform: rotate(8deg) translateY(-15px); }
+}
+
+#poem {
+    width: 100%;
+    height: 110px;
+    padding: 15px;
+    border: 3px solid #ffc0dd;
+    border-radius: 15px;
+    font-size: 17px;
+    font-family: inherit;
+}
+
+#display {
+    background: linear-gradient(#e4f5ff, #fff0f8);
+    padding: 25px;
+    border-radius: 20px;
+    margin: 20px 0;
+    min-height: 110px;
+    color: #6844a0;
+    font-size: 24px;
+    font-weight: bold;
+    line-height: 1.8;
+}
+
+.active-line {
+    animation: appear 0.7s ease;
+}
+
+@keyframes appear {
+    from {
+        opacity: 0;
+        transform: translateY(15px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+button {
+    padding: 13px 22px;
+    margin: 8px;
+    border: none;
+    border-radius: 25px;
+    color: white;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.play { background: #16b978; }
+.pause { background: #ffa735; }
+.stop { background: #f04c65; }
+.demo { background: #9665df; }
+
+.music {
+    font-size: 30px;
+    animation: float 1s infinite alternate;
+}
+
+@keyframes float {
+    to { transform: translateY(-15px) rotate(15deg); }
+}
+
+#message {
+    color: #ff4d94;
+    margin: 15px;
+    font-size: 18px;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>🌈 Little Star Singing World 🌈</h1>
+
+<div class="container">
+
+    <div class="cartoon" id="character">🐻</div>
+
+    <h2>🎵 Let's Sing Together!</h2>
+
+    <p>Write your own poem or enjoy our little song.</p>
+
+    <br>
+
+    <textarea id="poem">
+Twinkle, twinkle, little star,
+How I wonder what you are.
+Up above the world so high,
+Like a diamond in the sky.
+    </textarea>
+
+    <div id="display">
+        ✨ Your poem will sing here ✨
+    </div>
+
+    <div class="music">🎶 🎵 🎶</div>
+
+    <button class="demo" onclick="loadSong()">
+        🌸 Sample Poem
+    </button>
+
+    <button class="play" onclick="playPoem()">
+        ▶ Sing Poem
+    </button>
+
+    <button class="pause" onclick="pausePoem()">
+        ⏸ Pause
+    </button>
+
+    <button class="stop" onclick="stopPoem()">
+        ⏹ Stop
+    </button>
+
+    <div id="message">
+        Hello little singer! Let's make music! 💗
+    </div>
+
+</div>
+
+<script>
+
+let lines = [];
+let index = 0;
+let timer = null;
+let paused = false;
+let audioContext;
+
+const display = document.getElementById("display");
+const message = document.getElementById("message");
+
+// SOFT MUSICAL NOTES
+
+function playNote(frequency, duration = 0.5) {
+
+    if (!audioContext) {
+        audioContext = new (
+            window.AudioContext ||
+            window.webkitAudioContext
+        )();
+    }
+
+    if (audioContext.state === "suspended") {
+        audioContext.resume();
+    }
+
+    let oscillator = audioContext.createOscillator();
+    let gain = audioContext.createGain();
+
+    oscillator.type = "sine";
+    oscillator.frequency.value = frequency;
+
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+
+    let now = audioContext.currentTime;
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.07, now + 0.05);
+    gain.gain.exponentialRampToValueAtTime(
+        0.0001,
+        now + duration
+    );
+
+    oscillator.start(now);
+    oscillator.stop(now + duration);
+}
+
+// GENTLE RHYTHM
+
+function playMelody() {
+
+    let notes = [523, 587, 659, 587, 523, 440, 494, 523];
+
+    notes.forEach((note, i) => {
+        setTimeout(() => {
+            if (!paused) playNote(note, 0.4);
+        }, i * 550);
+    });
+
+}
+
+// SING ONE LINE
+
+function singLine() {
+
+    if (index >= lines.length) {
+
+        message.innerText = "🌟 Beautiful singing! Well done!";
+
+        document.getElementById("character").innerText = "🎉";
+
+        playNote(523, 0.5);
+        setTimeout(() => playNote(659, 0.5), 300);
+        setTimeout(() => playNote(784, 0.8), 600);
+
+        return;
+    }
+
+    let line = lines[index];
+
+    display.innerHTML = "";
+
+    let element = document.createElement("div");
+    element.className = "active-line";
+    element.textContent = line;
+
+    display.appendChild(element);
+
+    // Gentle musical notes
+    playNote(523 + (index % 4) * 55, 0.5);
+
+    // Soft voice narration
+    let speech = new SpeechSynthesisUtterance(line);
+
+    speech.rate = 0.72;
+    speech.pitch = 1.15;
+    speech.volume = 0.8;
+    speech.lang = "en-US";
+
+    window.speechSynthesis.speak(speech);
+
+    index++;
+
+    timer = setTimeout(singLine, 3500);
+}
+
+// START POEM
+
+function playPoem() {
+
+    stopPoem();
+
+    let poem = document.getElementById("poem").value;
+
+    if (!poem.trim()) {
+        message.innerText = "Please write a poem first!";
+        return;
+    }
+
+    lines = poem.split("\n").filter(line => line.trim());
+
+    index = 0;
+    paused = false;
+
+    document.getElementById("character").innerText = "🐻";
+
+    message.innerText = "🎵 Singing softly...";
+
+    singLine();
+
+}
+
+// PAUSE
+
+function pausePoem() {
+
+    if (index >= lines.length) return;
+
+    paused = true;
+
+    clearTimeout(timer);
+
+    window.speechSynthesis.pause();
+
+    message.innerText = "⏸ Music paused";
+}
+
+// STOP
+
+function stopPoem() {
+
+    clearTimeout(timer);
+
+    window.speechSynthesis.cancel();
+
+    paused = false;
+    index = 0;
+
+    message.innerText = "Ready for another song! 💗";
+}
+
+// SAMPLE SONG
+
+function loadSong() {
+
+    stopPoem();
+
+    document.getElementById("poem").value =
+`Little bird, up in the sky,
+Spread your wings and fly so high.
+Flowers dance and rivers flow,
+Sunshine makes the garden glow.`;
+
+    display.innerText = "🌸 Sample poem loaded!";
+}
+
+// RESUME
+
+function resumePoem() {
+
+    if (!paused) return;
+
+    paused = false;
+
+    window.speechSynthesis.resume();
+
+    singLine();
+}
+
+</script>
+
+</body>
+</html>
